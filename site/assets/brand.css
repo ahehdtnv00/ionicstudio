@@ -128,3 +128,13 @@ body{background:var(--bg)}
 @media(max-width:900px){.brand-hero{min-height:470px;gap:20px;grid-template-columns:1fr 1.15fr}.brand-scene{height:380px}.home-projects .project-card:last-child{grid-column:auto;max-width:none}.home-projects .project-caption h3{font-size:2rem}}
 @media(max-width:620px){.brand-hero{padding-block:42px 15px;gap:18px;min-height:0}.brand-scene{height:335px;width:calc(100% + 28px);margin-inline:-14px}.symbol-tilt{width:92%;top:46%}.scene-halo{top:7%}.scene-orbit{top:27%;height:43%}.scene-ground{bottom:7%}.scene-motion{bottom:12px;right:15px}.home-projects{grid-template-columns:1fr;gap:36px}.home-projects .project-caption h3{font-size:2rem}}
 @media(prefers-reduced-motion:reduce){.brand-scene *{animation:none!important;transition:none!important}.symbol-object{transform:rotateX(6deg) rotateY(-10deg) rotateZ(-3deg)}.scene-motion{display:none}}
+
+/* The full brand sentence keeps deliberate line breaks at every viewport. */
+.brand-hero{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+.brand-hero-copy{min-width:0}
+.brand-hero-copy h1[lang=en]{font-size:clamp(3.1rem,5.7vw,5.65rem);line-height:1.06;letter-spacing:-.06em}
+.brand-hero-copy h1[lang=en] span{display:block}
+.brand-hero-copy>p{font-size:1.0625rem;word-break:keep-all}
+@media(max-width:1100px){.brand-hero-copy h1[lang=en]{font-size:clamp(3.2rem,5.8vw,4.1rem)}}
+@media(max-width:900px){.brand-hero-copy h1[lang=en]{font-size:clamp(2.3rem,5.5vw,3.4rem)}.brand-hero-copy>p{font-size:1rem}}
+@media(max-width:620px){.brand-hero-copy h1[lang=en]{font-size:clamp(2.65rem,10.8vw,4rem);line-height:1.08}.brand-hero-copy>p{font-size:1rem;margin-top:24px}}
