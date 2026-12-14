@@ -1,0 +1,124 @@
+name: Update IonicStudio website
+
+'on':
+  workflow_dispatch:
+    inputs:
+      archive_url:
+        description: Reviewed static ZIP URL on the IonicStudio preview host
+        required: true
+        type: string
+      archive_sha256:
+        description: SHA-256 of the reviewed ZIP (64 hexadecimal characters)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SOURCE_ZIP_URL: ${{ inputs.archive_url }}
+  SOURCE_ZIP_SHA256: ${{ inputs.archive_sha256 }}
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/configure-pages@v5
+
+      - name: Download and verify the reviewed static site
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from urllib.parse import unquote, urlsplit
+          url = os.environ['SOURCE_ZIP_URL']
+          if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
+              raise ValueError('Archive URL must not contain whitespace or control characters')
+          source = urlsplit(url)
+          if source.scheme != 'https' or source.netloc != 'ionic-studio.ionicstudio07450.chatgpt.site' or source.fragment:
+              raise ValueError('Archive URL must use HTTPS on the approved IonicStudio host, without a fragment')
+          path = unquote(source.path)
+          if not path.startswith('/assets/') or not path.endswith('.zip') or chr(92) in path or any(ord(c) < 32 or ord(c) == 127 for c in path) or any(part in ('', '.', '..') for part in path.split('/')[2:]):
+              raise ValueError('Archive URL must point to a ZIP under /assets/ without path traversal')
+          PY
+          [[ "$SOURCE_ZIP_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 180 --output "$RUNNER_TEMP/ionic-update.zip" "$SOURCE_ZIP_URL"
+          printf '%s  %s\n' "$SOURCE_ZIP_SHA256" "$RUNNER_TEMP/ionic-update.zip" | sha256sum --check --strict
+
+      - name: Extract only static files into an isolated directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, shutil, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          out = Path(os.environ['RUNNER_TEMP']) / 'ionic-update-site'
+          out.mkdir()
+          allowed = set('.html .htm .css .js .mjs .json .webmanifest .xml .txt .svg .png .jpg .jpeg .webp .gif .ico .avif .pdf .woff .woff2 .ttf .otf .eot .wasm .mp3 .ogg .wav .mp4 .webm .glb .gltf .bin .obj .mtl'.split())
+          seen = set()
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP']) / 'ionic-update.zip') as archive:
+              for item in archive.infolist():
+                  raw = item.filename.rstrip('/')
+                  path = PurePosixPath(raw)
+                  if not raw or path.is_absolute() or raw != str(path) or '..' in path.parts or chr(92) in raw or ':' in raw or any(ord(c) < 32 for c in raw):
+                      raise ValueError('Unsafe ZIP path')
+                  if raw != '.nojekyll' and any(part.startswith('.') for part in path.parts):
+                      raise ValueError('Hidden or repository-control content is not allowed')
+                  if stat.S_IFMT(item.external_attr >> 16) not in (0, stat.S_IFREG, stat.S_IFDIR):
+                      raise ValueError('Only regular files and directories are allowed')
+                  if raw in seen:
+                      raise ValueError('Duplicate ZIP path')
+                  seen.add(raw)
+                  target = out.joinpath(*path.parts)
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                      continue
+                  if raw != '.nojekyll' and path.suffix.lower() not in allowed:
+                      raise ValueError('Non-static file in archive: ' + raw)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with archive.open(item) as source, target.open('wb') as destination:
+                      shutil.copyfileobj(source, destination)
+                  target.chmod(0o644)
+          if not (out / 'index.html').is_file():
+              raise ValueError('ZIP must contain index.html at its root, without a wrapper folder')
+          PY
+
+      - name: Commit the site into main
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -L site
+          mkdir -p site
+          rsync -a --delete "$RUNNER_TEMP/ionic-update-site/" site/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- site
+          if ! git diff --cached --quiet -- site; then
+            git commit -m 'Update IonicStudio static site'
+            git push origin HEAD:main
+          fi
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+          include-hidden-files: true
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
