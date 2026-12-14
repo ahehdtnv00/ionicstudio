@@ -1,0 +1,25 @@
+Local webfont subset sources
+
+Space Grotesk 400 Regular and 700 Bold:
+/usr/share/fonts/truetype/artifacts/space-grotesk/
+Upstream: https://github.com/floriankarsten/space-grotesk
+License copy: space-grotesk-OFL.txt
+
+DM Mono 400 Regular:
+/usr/share/fonts/truetype/artifacts/dm-mono/DMMono_400Regular.ttf
+Upstream: https://github.com/googlefonts/dm-mono
+License copy: dm-mono-OFL.txt
+
+Noto Sans CJK KR Regular and Bold:
+/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc
+KR subfont selected by PostScript name; collection index 1 in both files.
+Upstream: https://github.com/notofonts/noto-cjk
+License copy: noto-cjk-copyright.txt (system package copyright and full SIL OFL 1.1 text)
+
+These local WOFF2 files are Unicode subsets made with fontTools.subset.
+The source name and license records are retained in the fonts.
+Latin subsets request printable ASCII, Latin-1, U+039E, U+2013, and U+2014.
+The Latin source fonts do not provide U+039E; Noto Sans CJK KR provides it.
+Korean subsets also include all printable text in build.py, research-data.json,
+decoded string literals, and the requested dynamic interface messages.
