@@ -1,82 +1,95 @@
 (() => {
   'use strict';
 
-  const CONTACT = {
-    email: 'ionicstudio07450@gmail.com',
-    phone: '010-5094-8342'
-  };
+  const CONTACT = { email: 'ionicstudio07450@gmail.com' };
+  const FORM_ENDPOINT = 'https://formsubmit.co/ajax/ionicstudio07450@gmail.com';
+  const REQUEST_TIMEOUT_MS = 25000;
   const TYPES = {
-    collaboration: '협업',
-    project: '프로젝트',
-    work: '제작 의뢰',
-    research: '연구',
-    other: '기타'
+    collaboration: '협업 제안', project: '프로젝트 의뢰', work: '작품 관련',
+    research: '연구 관련', other: '기타 문의'
   };
-  const MAILTO_LIMIT = 1800;
 
   function initContact() {
-    const form = document.getElementById('inquiry-form');
+    const byId = id => document.getElementById(id);
+    const form = byId('inquiry-form');
     if (!form || form.dataset.contactReady === 'true') return;
-
-    // Keep the static form from navigating even if its enhancement is incomplete.
     form.addEventListener('submit', event => event.preventDefault());
 
-    const type = document.getElementById('inquiry-type');
-    const name = document.getElementById('inquiry-name');
-    const email = document.getElementById('inquiry-email');
-    const subject = document.getElementById('inquiry-subject');
-    const message = document.getElementById('inquiry-message');
-    const feedback = document.getElementById('inquiry-feedback');
-    const copyButton = document.getElementById('inquiry-copy');
-    const draftPanel = document.getElementById('inquiry-draft');
-    const draftText = document.getElementById('inquiry-draft-text');
-    const mailLink = document.getElementById('inquiry-open-mail');
-    const enhanced = document.getElementById('inquiry-enhanced');
-    if (![type, name, email, subject, message, feedback, copyButton,
-      draftPanel, draftText, mailLink, enhanced].every(Boolean)) return;
+    const type = byId('inquiry-type');
+    const name = byId('inquiry-name');
+    const email = byId('inquiry-email');
+    const subject = byId('inquiry-subject');
+    const message = byId('inquiry-message');
+    const honey = byId('inquiry-website');
+    const submit = byId('inquiry-submit');
+    const submitLabel = byId('inquiry-submit-label');
+    const spinner = byId('inquiry-spinner');
+    const feedback = byId('inquiry-feedback');
+    const copyButton = byId('inquiry-copy');
+    const copyPanel = byId('inquiry-copy-panel');
+    const copyText = byId('inquiry-copy-text');
+    const successPanel = byId('inquiry-success');
+    const successTitle = byId('inquiry-success-title');
+    const successEmail = byId('inquiry-success-email');
+    const newInquiry = byId('inquiry-new');
+    const enhanced = byId('inquiry-enhanced');
+    if (![type, name, email, subject, message, honey, submit, submitLabel, spinner,
+      feedback, copyButton, copyPanel, copyText, successPanel, successTitle,
+      successEmail, newInquiry, enhanced].every(Boolean)) return;
 
-    let operation = 0;
-    let currentDraft = null;
     const fields = [type, name, email, subject, message];
-    const announce = text => { feedback.textContent = text; };
+    let pending = false;
+    let lastSuccessful = null;
+    let copyOperation = 0;
+    let contactCopyOperation = 0;
 
-    function clearDraft() {
-      operation += 1;
-      currentDraft = null;
-      draftText.value = '';
-      draftPanel.hidden = true;
-      mailLink.removeAttribute('href');
+    function announce(text, state = '') {
+      feedback.dataset.state = state;
+      feedback.textContent = text;
+    }
+
+    function readInquiry() {
+      const category = type.options[type.selectedIndex]?.textContent.trim() || TYPES[type.value];
+      return {
+        name: name.value.trim(), email: email.value.trim(), type: type.value,
+        category, subject: subject.value.trim(), message: message.value
+      };
+    }
+
+    const fingerprint = inquiry => JSON.stringify([
+      inquiry.name, inquiry.email, inquiry.type, inquiry.subject, inquiry.message
+    ]);
+
+    function syncSubmit() {
+      const alreadySent = lastSuccessful === fingerprint(readInquiry());
+      submit.disabled = pending || alreadySent;
+      submitLabel.textContent = pending ? '보내는 중…' : alreadySent ? '접수 완료' : '문의 보내기';
+      spinner.hidden = !pending;
+    }
+
+    function setPending(value) {
+      pending = value;
+      form.setAttribute('aria-busy', String(value));
+      [...fields, honey, copyButton, newInquiry].forEach(control => { control.disabled = value; });
+      syncSubmit();
+    }
+
+    function clearCopy() {
+      copyOperation += 1;
+      copyPanel.hidden = true;
+      copyText.value = '';
+    }
+
+    function onEdit() {
+      if (pending) return;
       fields.forEach(field => field.setCustomValidity(''));
+      clearCopy();
+      successPanel.hidden = true;
       announce('');
+      syncSubmit();
     }
 
-    async function copyToClipboard(text) {
-      try {
-        if (!navigator.clipboard || !navigator.clipboard.writeText) return false;
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    function selectDraft(text) {
-      announce(text);
-      draftText.focus();
-      draftText.select();
-      draftText.setSelectionRange(0, draftText.value.length);
-    }
-
-    // Preserve valid Unicode, including emoji, if a pasted value has a stray surrogate.
-    function encode(text) {
-      const wellFormed = Array.from(text, character => {
-        const code = character.codePointAt(0);
-        return code >= 0xD800 && code <= 0xDFFF ? '\uFFFD' : character;
-      }).join('');
-      return encodeURIComponent(wellFormed);
-    }
-
-    function prepareDraft() {
+    function validate() {
       type.setCustomValidity(Object.prototype.hasOwnProperty.call(TYPES, type.value)
         ? '' : '문의 유형을 선택해 주세요.');
       [name, email, subject, message].forEach(field => {
@@ -87,100 +100,135 @@
         field.setCustomValidity(error);
       });
       if (!form.reportValidity()) {
-        announce('입력 항목을 확인해 주세요.');
+        announce('필수 항목과 이메일 주소를 확인해 주세요.', 'error');
         return null;
       }
+      return readInquiry();
+    }
 
-      const category = type.options[type.selectedIndex]?.textContent.trim() || TYPES[type.value];
-      const heading = `[IonicStudio / ${category}] ${subject.value.trim()}`;
-      const body = [
-        `이름: ${name.value.trim()}`,
-        `회신 이메일: ${email.value.trim()}`,
-        `문의 유형: ${category}`,
-        '',
-        '문의 내용:',
-        message.value
+    function inquiryBody(inquiry) {
+      return [
+        `작성자: ${inquiry.name}`, `답장 이메일: ${inquiry.email}`,
+        `문의 유형: ${inquiry.category}`, `제목: ${inquiry.subject}`,
+        '', '내용:', inquiry.message
       ].join('\n');
-      const fullText = `받는 사람: ${CONTACT.email}\n제목: ${heading}\n\n${body}`;
-      const subjectOnly = `mailto:${CONTACT.email}?subject=${encode(heading)}`;
-      const fullMailto = `${subjectOnly}&body=${encode(body.replace(/\r\n|\r|\n/g, '\r\n'))}`;
-      const isLong = fullMailto.length > MAILTO_LIMIT;
-      return { body, fullText, isLong, href: isLong ? subjectOnly : fullMailto };
     }
 
-    function showDraft(draft) {
-      currentDraft = draft;
-      draftText.value = draft.fullText;
-      mailLink.setAttribute('href', draft.href);
-      draftPanel.hidden = false;
+    function pageUrl() {
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = '';
+      return url.href;
     }
 
-    function openMail(draft) {
-      try {
-        window.location.assign(draft.href);
-      } catch {
-        announce('아래 메일 링크를 눌러 주세요. 문의 내용은 아래에서 확인하고 복사할 수 있습니다.');
-        mailLink.focus();
-      }
+    function makePayload(inquiry) {
+      return {
+        name: inquiry.name,
+        email: inquiry.email,
+        답장_이메일: inquiry.email,
+        category: inquiry.category,
+        message: inquiryBody(inquiry),
+        _subject: `[IonicStudio / ${inquiry.category}] ${inquiry.subject}`,
+        _captcha: 'false',
+        _honey: honey.value,
+        _template: 'table',
+        _url: pageUrl()
+      };
+    }
+
+    function needsActivation(data) {
+      const text = typeof data?.message === 'string' ? data.message : '';
+      return /\b(?:activate|activation|unactivated)\b|\bnot\s+(?:yet\s+)?activated\b|\b(?:confirm|verify)\s+(?:your|the)\s+email\b/i.test(text);
     }
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const ticket = ++operation;
-      const draft = prepareDraft();
-      if (!draft) return;
-      showDraft(draft);
-
-      if (!draft.isLong) {
-        announce('메일 앱에서 전송을 완료해 주세요. 앱이 열리지 않으면 아래 메일 링크를 눌러 주세요.');
-        openMail(draft);
+      if (pending) return;
+      const inquiry = validate();
+      if (!inquiry) return;
+      if (honey.value.length > 0) {
+        announce('입력 상태를 확인할 수 없어 전송하지 않았습니다. 페이지를 새로 고치거나 이메일로 문의해 주세요.', 'error');
+        return;
+      }
+      const signature = fingerprint(inquiry);
+      if (signature === lastSuccessful) {
+        announce(`이미 접수된 문의입니다. 답장받을 이메일: ${inquiry.email}`, 'success');
         return;
       }
 
-      announce('문의 본문을 복사하는 중입니다. 메일 앱에는 받는 사람과 제목을 넣어 드립니다.');
-      const copied = await copyToClipboard(draft.body);
-      if (ticket !== operation) return;
-      if (!copied) {
-        selectDraft('자동 복사를 사용할 수 없습니다. 아래 내용을 직접 복사한 뒤 메일 링크를 눌러 본문에 붙여넣어 주세요.');
-        return;
-      }
+      clearCopy();
+      successPanel.hidden = true;
+      setPending(true);
+      announce('문의를 보내고 있습니다. 잠시 기다려 주세요.');
+      const controller = new AbortController();
+      let timedOut = false;
+      const timeout = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, REQUEST_TIMEOUT_MS);
 
-      // Clipboard access is asynchronous; do not rely on a lost click activation.
-      if (navigator.userActivation?.isActive) {
-        announce('문의 본문을 복사했습니다. 메일 본문에 붙여넣고 메일 앱에서 전송해 주세요. 앱이 열리지 않으면 아래 메일 링크를 눌러 주세요.');
-        openMail(draft);
-      } else {
-        announce('문의 본문을 복사했습니다. 아래 메일 링크를 눌러 본문에 붙여넣고 전송해 주세요.');
-        mailLink.focus();
+      try {
+        const response = await fetch(FORM_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          credentials: 'omit',
+          body: JSON.stringify(makePayload(inquiry)),
+          signal: controller.signal
+        });
+        const data = await response.json();
+        if (needsActivation(data)) {
+          announce('현재 문의 전송 기능을 준비 중입니다. 안내된 이메일 주소로 문의해 주세요. 작성한 내용은 그대로 남아 있습니다.', 'error');
+          return;
+        }
+        if (!response.ok || (data?.success !== true && data?.success !== 'true')) {
+          announce('문의 접수가 확인되지 않았습니다. 잠시 후 다시 시도하거나 이메일로 문의해 주세요. 작성한 내용은 그대로 남아 있습니다.', 'error');
+          return;
+        }
+
+        lastSuccessful = signature;
+        successEmail.textContent = inquiry.email;
+        successPanel.hidden = false;
+        announce(`문의가 접수되었습니다. 답장받을 이메일: ${inquiry.email}`, 'success');
+        successTitle.focus();
+      } catch {
+        announce(timedOut
+          ? '응답 시간이 길어져 접수 여부를 확인하지 못했습니다. 이미 접수되었을 수도 있으므로 같은 문의를 다시 보내면 중복 접수될 수 있습니다. 작성한 내용은 그대로 남아 있습니다.'
+          : '연결 또는 응답 오류로 접수 여부를 확인하지 못했습니다. 이미 접수되었을 수도 있으므로 같은 문의를 다시 보내면 중복 접수될 수 있습니다. 작성한 내용은 그대로 남아 있습니다.', 'error');
+      } finally {
+        window.clearTimeout(timeout);
+        setPending(false);
       }
     });
+
+    async function copyToClipboard(text) {
+      try {
+        if (!navigator.clipboard?.writeText) return false;
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    }
 
     copyButton.addEventListener('click', async event => {
       event.preventDefault();
-      const ticket = ++operation;
-      const draft = prepareDraft();
-      if (!draft) return;
-      showDraft(draft);
-      announce('문의 내용을 복사하는 중입니다.');
-      const copied = await copyToClipboard(draft.fullText);
-      if (ticket !== operation) return;
+      if (pending) return;
+      const inquiry = validate();
+      if (!inquiry) return;
+      const ticket = ++copyOperation;
+      const text = `받는 사람: ${CONTACT.email}\n메일 제목: [IonicStudio / ${inquiry.category}] ${inquiry.subject}\n\n${inquiryBody(inquiry)}`;
+      const copied = await copyToClipboard(text);
+      if (ticket !== copyOperation || pending) return;
       if (copied) {
-        announce('받는 사람, 제목, 문의 내용을 복사했습니다. 원하는 메일 앱에 붙여넣어 전송해 주세요.');
+        announce('문의 내용을 복사했습니다.');
       } else {
-        selectDraft('자동 복사를 사용할 수 없습니다. 아래 선택된 내용을 직접 복사해 주세요.');
+        copyText.value = text;
+        copyPanel.hidden = false;
+        announce('자동 복사를 사용할 수 없습니다. 아래 선택된 내용을 직접 복사해 주세요.');
+        copyText.focus();
+        copyText.select();
+        copyText.setSelectionRange(0, text.length);
       }
-    });
-
-    mailLink.addEventListener('click', event => {
-      if (!currentDraft) {
-        event.preventDefault();
-        return;
-      }
-      operation += 1;
-      announce(currentDraft.isLong
-        ? '아래 문의 내용을 메일 본문에 붙여넣고, 메일 앱에서 전송해 주세요.'
-        : '메일 앱에서 전송을 완료해 주세요.');
-      // Allow the real anchor click so the browser retains user activation.
     });
 
     document.querySelectorAll('[data-copy-contact]').forEach(button => {
@@ -188,26 +236,41 @@
       if (!Object.prototype.hasOwnProperty.call(CONTACT, kind)) return;
       button.addEventListener('click', async event => {
         event.preventDefault();
-        const ticket = ++operation;
-        const label = kind === 'email' ? '이메일 주소' : '전화번호';
+        const ticket = ++contactCopyOperation;
         const copied = await copyToClipboard(CONTACT[kind]);
-        if (ticket !== operation) return;
-        const notice = copied
-          ? `${label}를 복사했습니다.`
+        if (ticket !== contactCopyOperation) return;
+        const label = '이메일 주소';
+        const notice = copied ? `${label}를 복사했습니다.`
           : `자동 복사를 사용할 수 없습니다. ${label} ${CONTACT[kind]}를 직접 선택해 복사해 주세요.`;
-        announce(notice);
         if (typeof toast === 'function') toast(notice);
+        else if (!pending) announce(notice);
       });
     });
 
-    form.addEventListener('input', clearDraft);
-    form.addEventListener('change', clearDraft);
-    form.addEventListener('reset', clearDraft);
-    clearDraft();
-    draftText.readOnly = true;
-    // Explicit reportValidity() keeps the same native validation for both actions.
+    form.addEventListener('input', onEdit);
+    form.addEventListener('change', onEdit);
+    form.addEventListener('reset', event => {
+      if (pending) {
+        event.preventDefault();
+        return;
+      }
+      lastSuccessful = null;
+      onEdit();
+      successEmail.textContent = '';
+      syncSubmit();
+    });
+    newInquiry.addEventListener('click', () => {
+      if (pending) return;
+      form.reset();
+      name.focus();
+    });
+
+    clearCopy();
+    successPanel.hidden = true;
+    copyText.readOnly = true;
     form.noValidate = true;
     form.dataset.contactReady = 'true';
+    setPending(false);
     enhanced.hidden = false;
   }
 
