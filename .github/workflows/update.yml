@@ -30,9 +30,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -117,7 +114,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
-          include-hidden-files: true
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # The artifact service can lag behind a successful upload.
+      # https://github.com/actions/deploy-pages/issues/451
+      - name: Allow the Pages artifact listing to become available
+        run: sleep 60
 
       - name: Deploy to GitHub Pages
         id: deployment
