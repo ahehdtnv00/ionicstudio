@@ -1,4 +1,4 @@
 User-agent: *
-Allow: /ionicstudio/
+Allow: /
 
-Sitemap: https://ahehdtnv00.github.io/ionicstudio/sitemap.xml
+Sitemap: https://ionicstudio.kr/sitemap.xml

@@ -99,13 +99,13 @@ if (archive) {
   let paperData;
   document.querySelectorAll('[data-copy-bib]').forEach(btn => btn.addEventListener('click', async () => {
     try {
-      if (!paperData) { const response = await fetch('/ionicstudio/assets/research.json'); if (!response.ok) throw new Error('Data unavailable'); paperData = await response.json(); }
+      if (!paperData) { const response = await fetch('/assets/research.json'); if (!response.ok) throw new Error('Data unavailable'); paperData = await response.json(); }
       const p = paperData.find(p => String(p.id) === btn.dataset.copyBib);
       const bib = '@misc{minKang2026_' + p.id + ',\n  title = {' + p.title + '},\n  author = {Min, Saha and Kang, Seojun},\n  year = {2026},\n  howpublished = {alphaXiv preprint},\n  url = {' + p.url + '}\n}';
       await copyText(bib);
     } catch { toast('서지 정보를 불러올 수 없습니다. 원문에서 확인해 주세요.'); }
   }));
-  document.querySelectorAll('[data-copy-link]').forEach(btn => btn.addEventListener('click', () => copyText(location.origin + '/ionicstudio/research/#' + btn.dataset.copyLink)));
+  document.querySelectorAll('[data-copy-link]').forEach(btn => btn.addEventListener('click', () => copyText(location.origin + '/research/#' + btn.dataset.copyLink)));
 }
 
 const dialog = document.querySelector('.image-dialog');
