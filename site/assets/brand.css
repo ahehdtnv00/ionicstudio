@@ -138,3 +138,10 @@ body{background:var(--bg)}
 @media(max-width:1100px){.brand-hero-copy h1[lang=en]{font-size:clamp(3.2rem,5.8vw,4.1rem)}}
 @media(max-width:900px){.brand-hero-copy h1[lang=en]{font-size:clamp(2.3rem,5.5vw,3.4rem)}.brand-hero-copy>p{font-size:1rem}}
 @media(max-width:620px){.brand-hero-copy h1[lang=en]{font-size:clamp(2.65rem,10.8vw,4rem);line-height:1.08}.brand-hero-copy>p{font-size:1rem;margin-top:24px}}
+
+/* Direct launch links on project cards and detail pages. */
+.project-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.project-actions .project-launch{min-height:48px;padding:12px 24px;font-size:1rem;line-height:1.5;border-radius:0}
+.project-description .project-actions{margin-top:32px}
+.project-launch:focus-visible{outline:2px solid var(--paper);outline-offset:5px}
+@media(max-width:620px){.project-actions{margin-top:20px}.project-description .project-actions{margin-top:24px}}
