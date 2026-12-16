@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const EMAIL = 'ionicstudio07450@gmail.com';
+  const EMAIL = 'ionic@ionicstudio.kr';
   let copyOperation = 0;
 
   function announce(button, message) {
