@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && github.actor_id == '365396564' && github.repository_id == '1495996405'
+    if: github.ref == 'refs/heads/main' && github.repository_id == '1495996405' && (github.actor_id == '365396564' || (github.event_name == 'push' && vars.IONICSTUDIO_EDITOR_BOT_ID != '' && github.actor_id == vars.IONICSTUDIO_EDITOR_BOT_ID && github.event.sender.type == 'Bot'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
