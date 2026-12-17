@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#131313">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>스튜디오 관리 | IonicStudio</title>
+  <link rel="icon" href="/assets/ionic-symbol-ink.png" type="image/png">
+  <link rel="stylesheet" href="/assets/site.css?v=10">
+  <link rel="stylesheet" href="/assets/brand.css?v=8">
+  <link rel="stylesheet" href="/assets/studio-admin.css?v=1">
+  <script src="/assets/studio-admin.js?v=1" defer></script>
+</head>
+<body class="admin-page" id="top">
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="admin-header">
+    <div class="admin-wrap admin-header-inner">
+      <a class="brand" href="/" aria-label="IonicStudio 홈">
+        <img class="brand-symbol" src="/assets/ionic-symbol-ink.png" alt="" width="47" height="47">
+        <span class="brand-name">IonicStudio</span>
+      </a>
+      <div class="admin-header-links">
+        <span class="admin-label">STUDIO EDITOR</span>
+        <a class="text-link" href="/" target="_blank" rel="noopener noreferrer">사이트 보기</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="admin-wrap">
+    <section class="admin-intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">IONIC STUDIO / CONTENT</p>
+        <h1 id="page-title">스튜디오 관리</h1>
+        <p class="admin-lead">팀 소개와 경력, 수상, 자격을 편집하고 사이트에 반영합니다.</p>
+      </div>
+      <div id="session-bar" class="admin-session" hidden>
+        <p><span class="session-marker" aria-hidden="true"></span><span id="session-identity">연결됨</span></p>
+        <button id="logout-button" class="text-button" type="button">로그아웃</button>
+      </div>
+    </section>
+
+    <noscript><p class="admin-notice">편집기를 사용하려면 JavaScript를 켜 주세요. GitHub에 연결하기 전에는 어떤 내용도 저장되지 않습니다.</p></noscript>
+    <section id="environment-error" class="admin-notice" role="alert" hidden></section>
+
+    <section id="auth-panel" class="admin-auth" aria-labelledby="auth-title">
+      <div class="auth-main">
+        <p class="eyebrow">01 / CONNECT</p>
+        <h2 id="auth-title">GitHub로 연결</h2>
+        <p class="auth-description">소유자 계정의 저장소 권한을 확인한 뒤 편집을 시작합니다.</p>
+        <form id="auth-form" autocomplete="off" novalidate>
+          <div class="admin-field">
+            <label for="github-token">GitHub fine-grained 토큰</label>
+            <input id="github-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512" placeholder="github_pat_…" aria-describedby="token-note" required>
+          </div>
+          <p id="token-note" class="admin-help">토큰은 이 탭의 메모리에서만 사용합니다. 새로고침하거나 로그아웃하면 다시 입력해야 합니다.</p>
+          <button id="connect-button" class="button primary" type="submit">편집기 연결</button>
+          <p id="auth-message" class="admin-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <aside class="auth-guide" aria-labelledby="guide-title">
+        <p class="eyebrow">BEFORE YOU START</p>
+        <h3 id="guide-title">처음 연결하시나요?</h3>
+        <ol class="token-steps">
+          <li><span>01</span><div><a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub에서 토큰 만들기</a><p><strong>ahehdtnv00</strong> 계정으로 fine-grained personal access token을 만듭니다.</p></div></li>
+          <li><span>02</span><div><strong>저장소 하나만 선택</strong><p>Repository access에서 Only select repositories를 선택하고 <strong>ionicstudio</strong>만 지정합니다.</p></div></li>
+          <li><span>03</span><div><strong>Contents만 Read and write</strong><p>유효기간을 지정하세요. Metadata 읽기는 기본으로 포함됩니다. Workflows나 Administration 권한은 필요하지 않습니다.</p></div></li>
+        </ol>
+        <p class="admin-help token-private-note">생성한 토큰은 위 입력란에만 붙여 넣으세요. 채팅으로 보내지 마세요.</p>
+      </aside>
+    </section>
+
+    <section id="load-panel" class="admin-notice" role="status" aria-live="polite" hidden>
+      <h2>현재 내용을 불러오고 있습니다.</h2>
+      <p>GitHub의 최신 파일과 저장 버전을 확인합니다.</p>
+    </section>
+
+    <section id="load-error-panel" class="admin-notice" hidden>
+      <h2>내용을 불러오지 못했습니다.</h2>
+      <p id="load-error-message" role="alert"></p>
+      <button id="retry-load-button" class="button" type="button">다시 불러오기</button>
+    </section>
+
+    <section id="notice-panel" class="admin-notice" hidden>
+      <p id="notice-message" role="status" aria-live="polite"></p>
+      <button id="undo-button" class="text-button" type="button" hidden>되돌리기</button>
+    </section>
+
+    <section id="conflict-panel" class="admin-notice notice-attention" aria-labelledby="conflict-title" hidden>
+      <h2 id="conflict-title">최신 내용 확인이 필요합니다.</h2>
+      <p id="conflict-message" role="alert"></p>
+      <p class="admin-help">현재 초안은 이 탭에 유지됩니다. 백업 파일을 내려받은 뒤 최신 내용을 불러오고, 필요한 변경사항을 다시 적용하세요.</p>
+      <div class="admin-actions">
+        <button id="conflict-export-button" class="button" type="button">현재 초안 백업</button>
+        <button id="conflict-reload-button" class="button" type="button">최신 내용 다시 불러오기</button>
+      </div>
+    </section>
+
+    <section id="deployment-panel" class="admin-deployment" aria-labelledby="deployment-title" hidden>
+      <div>
+        <p class="eyebrow">PUBLISH STATUS</p>
+        <h2 id="deployment-title">GitHub 저장됨 · 배포 중</h2>
+        <p id="deployment-message" role="status" aria-live="polite"></p>
+      </div>
+      <div class="deployment-actions">
+        <a id="commit-link" class="text-link" href="https://github.com/ahehdtnv00/ionicstudio/commits/main" target="_blank" rel="noopener noreferrer">저장 기록</a>
+        <a id="run-link" class="text-link" href="https://github.com/ahehdtnv00/ionicstudio/actions/workflows/pages.yml" target="_blank" rel="noopener noreferrer">배포 과정 보기</a>
+        <button id="check-deployment-button" class="button compact" type="button">배포 상태 다시 확인</button>
+      </div>
+    </section>
+
+    <section id="workspace" class="admin-workspace" aria-label="팀 콘텐츠 편집" hidden>
+      <aside class="members-panel">
+        <div class="members-heading"><h2>팀원</h2><span id="member-count" class="mono">00</span></div>
+        <label class="visually-hidden" for="member-search">팀원 검색</label>
+        <input id="member-search" class="member-search" type="search" placeholder="이름 또는 역할 검색" maxlength="120">
+        <nav id="member-list" class="member-list" aria-label="편집할 팀원"></nav>
+        <button id="add-member-button" class="button add-member" type="button">팀원 추가</button>
+        <p class="admin-help">최대 30명. 팀원 순서가 사이트의 표시 순서입니다.</p>
+        <div class="draft-tools">
+          <button id="export-button" class="text-button" type="button">초안 JSON 백업</button>
+          <button id="import-button" class="text-button" type="button">백업 가져오기</button>
+          <button id="reload-button" class="text-button" type="button">GitHub 최신 내용 불러오기</button>
+          <input id="draft-import" type="file" accept=".json,application/json" hidden>
+        </div>
+      </aside>
+
+      <div class="person-panel">
+        <div class="person-editor-heading">
+          <div><p class="eyebrow">PROFILE EDITOR</p><h2 id="editor-person-name">팀원 정보</h2><p id="editor-person-route" class="admin-help"></p></div>
+          <div class="person-editor-actions">
+            <span id="person-visibility" class="visibility-label"></span>
+            <button id="toggle-person-button" class="button compact" type="button">사이트에서 숨기기</button>
+          </div>
+        </div>
+        <p id="visibility-note" class="admin-help visibility-note">숨긴 항목도 공개 JSON과 GitHub 기록에는 남습니다.</p>
+        <form id="person-form" novalidate>
+          <fieldset id="editor-fields"></fieldset>
+        </form>
+      </div>
+    </section>
+
+    <section id="save-bar" class="admin-save-bar" aria-label="변경사항 저장" hidden>
+      <div><p id="draft-status" role="status" aria-live="polite">변경사항 없음</p><p id="save-detail" class="admin-help">GitHub에서 불러온 내용입니다.</p></div>
+      <div class="admin-actions"><button id="preview-button" class="button" type="button">내용 미리보기</button><button id="review-save-button" class="button primary" type="button">미리보기 및 저장</button></div>
+    </section>
+
+    <p id="security-note" class="admin-public-note">이 편집 화면은 주소를 아는 사람이 열 수 있습니다. 실제 수정 권한은 GitHub의 저장소 권한으로 확인합니다. 저장한 내용과 숨긴 항목은 공개 저장소에 남습니다.</p>
+  </main>
+
+  <footer class="admin-footer"><div class="admin-wrap"><span>© 2026 IonicStudio</span><span>OWNER EDITOR</span></div></footer>
+
+  <dialog id="add-member-dialog" class="admin-dialog" aria-labelledby="new-member-title">
+    <div class="dialog-heading"><div><p class="eyebrow">NEW MEMBER</p><h2 id="new-member-title">팀원 추가</h2></div><button id="close-add-dialog" class="text-button" type="button" aria-label="팀원 추가 창 닫기">닫기</button></div>
+    <p class="admin-help">새 팀원은 숨김 상태로 추가됩니다. 내용을 완성한 뒤 사이트에 공개할 수 있습니다.</p>
+    <form id="add-member-form" novalidate>
+      <div class="admin-field"><label for="new-member-id">프로필 ID <span class="field-required">필수</span></label><input id="new-member-id" type="text" maxlength="64" placeholder="예: seojun-kang" autocapitalize="none" spellcheck="false" aria-describedby="new-id-help" required><p id="new-id-help" class="admin-help">영문 소문자, 숫자, 단어 사이의 하이픈만 사용합니다. 생성한 뒤에는 바꿀 수 없습니다.</p></div>
+      <div class="admin-field"><label for="new-member-name">이름 <span class="field-required">필수</span></label><input id="new-member-name" type="text" maxlength="120" required></div>
+      <div class="admin-field"><label for="new-member-role">역할 <span class="field-required">필수</span></label><input id="new-member-role" type="text" maxlength="120" placeholder="예: 개발자" required></div>
+      <div class="admin-field"><label for="new-member-bio">소개 <span class="field-required">필수</span></label><textarea id="new-member-bio" rows="4" maxlength="5000" required></textarea></div>
+      <p id="new-member-error" class="admin-error" role="alert"></p>
+      <div class="dialog-actions"><button class="button primary" type="submit">초안에 추가</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="review-dialog" class="admin-dialog review-dialog" aria-labelledby="review-title">
+    <div class="dialog-heading"><div><p class="eyebrow">CONTENT PREVIEW</p><h2 id="review-title">내용 미리보기</h2></div><button id="close-review-dialog" class="text-button" type="button" aria-label="미리보기 닫기">닫기</button></div>
+    <p id="review-description" class="admin-help"></p>
+    <div id="review-content" class="review-content"></div>
+    <details class="json-preview"><summary>저장할 JSON 보기</summary><pre id="review-json"></pre></details>
+    <div id="review-save-controls" class="review-save-controls" hidden>
+      <label class="admin-checkbox"><input id="review-confirm" type="checkbox"><span>사이트에 표시할 내용과 공개 여부를 확인했습니다.</span></label>
+      <p class="admin-help">저장하면 GitHub에 새 버전이 기록되고 사이트 배포가 시작됩니다.</p>
+      <button id="confirm-save-button" class="button primary" type="button" disabled>GitHub에 저장</button>
+    </div>
+  </dialog>
+</body>
+</html>

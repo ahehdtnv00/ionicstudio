@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-17T08:48:36Z",
+  "people": [
+    {
+      "id": "seojun",
+      "name": "강서준",
+      "englishName": "Seojun Kang",
+      "aliases": [
+        "Joy K"
+      ],
+      "role": "대표 · 설립자",
+      "tagline": "게임·인터랙티브 웹 개발.",
+      "bio": "강서준은 Ionic Studio(아이오닉스튜디오)의 대표이자 설립자로, 게임과 인터랙티브 웹을 기획하고 개발합니다.",
+      "published": true,
+      "researchCount": 15,
+      "showResearch": true,
+      "researchFocus": [],
+      "links": [
+        {
+          "label": "GitHub",
+          "url": "https://github.com/ahehdtnv00"
+        },
+        {
+          "label": "Google Scholar",
+          "url": "https://scholar.google.com/citations?user=CzrOrwMAAAAJ&hl=ko"
+        },
+        {
+          "label": "alphaXiv",
+          "url": "https://www.alphaxiv.org/@seojun-kang"
+        }
+      ],
+      "careers": [],
+      "awards": [
+        {
+          "year": "2026",
+          "title": "Robotex & MRC Korea",
+          "detail": "Entrepreneurship U19 · PURE 팀",
+          "result": "2위",
+          "url": "https://arch-association.com/2026-honor/"
+        },
+        {
+          "year": "2025",
+          "title": "국제로봇콘테스트 IRC",
+          "detail": "두드림 로봇 경진대회\nK테크 MIDDLE 챌린지 창작",
+          "result": "2위",
+          "url": "https://robotcontest.or.kr/DoDreamRobotFestival"
+        }
+      ],
+      "qualifications": [
+        {
+          "name": "코딩활용능력시험 1급 · Entry",
+          "date": "2025.08.09",
+          "detail": "COS · 합격일",
+          "score": "1급",
+          "links": [
+            {
+              "label": "자격확인서 PDF",
+              "url": "/assets/credentials/COS1_Certificate_Public.pdf"
+            }
+          ]
+        },
+        {
+          "name": "코딩전문가자격시험 2급 · Python",
+          "date": "2025.09.26",
+          "detail": "COS Pro · 발급일",
+          "score": "1,000 / 1,000점 · 만점 취득",
+          "links": [
+            {
+              "label": "자격증 PDF",
+              "url": "/assets/credentials/COSPro2_Certificate_Public.pdf"
+            },
+            {
+              "label": "성적표 보기",
+              "url": "/assets/credentials/COSPro_Score_1000.webp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "saha",
+      "name": "민사하",
+      "englishName": "Saha Min",
+      "aliases": [],
+      "role": "부대표",
+      "tagline": "수론·해석, 조합론, 기하 연구.",
+      "bio": "민사하는 Ionic Studio(아이오닉스튜디오)의 부대표로, 수론·해석, 조합론, 기하를 연구합니다.",
+      "published": true,
+      "researchCount": 15,
+      "showResearch": true,
+      "researchFocus": [
+        "리만 Ξ 함수와 양성성, 유계 연속행렬식, 정수 격자, 벨리 사상과 갈루아 작용.",
+        "수론 · 해석",
+        "조합론",
+        "기하 · 갈루아"
+      ],
+      "links": [],
+      "careers": [],
+      "awards": [],
+      "qualifications": []
+    }
+  ]
+}

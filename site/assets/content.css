@@ -1,0 +1,17 @@
+/* Staff content uses the existing studio typography and colors. */
+.profile-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.profile-actions .button{overflow-wrap:anywhere;max-width:100%}
+.profile-english span{margin-left:.25em}
+.career-record{grid-template-columns:minmax(80px,.3fr) minmax(0,1fr)}
+.career-record h3{font-size:1.1875rem;margin:0 0 10px;line-height:1.5}
+.career-record p{font-size:1rem;overflow-wrap:anywhere}
+.career-record p+p{margin-top:12px}
+.career-record .career-organization{color:var(--paper)}
+.record-year,.record h4,.record-award,.person-name h3,.person-role p{overflow-wrap:anywhere}
+.content-score{max-width:240px}
+.content-score strong{font:700 1.1rem/1.65 var(--font);letter-spacing:0;overflow-wrap:anywhere}
+.research-focus{display:block}
+.research-focus .subject-lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:22px}
+.research-focus .subject-lines>span{font-size:1rem;line-height:1.8;overflow-wrap:anywhere}
+.profile-bio>p{overflow-wrap:anywhere}
+@media(max-width:620px){.profile-actions{gap:10px}.profile-actions .button{font-size:.9375rem}.career-record{grid-template-columns:1fr;gap:10px}.career-record .record-year{font-size:.875rem}.content-score{max-width:100%}.content-score strong{font-size:1rem}.research-focus .subject-lines{grid-template-columns:1fr}}
