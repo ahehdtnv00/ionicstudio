@@ -13,9 +13,7 @@ name: Update IonicStudio website
         type: string
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: pages
@@ -27,9 +25,12 @@ env:
 
 jobs:
   update:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.actor_id == '365396564' && github.repository_id == '1495996405'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
+      pages: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -102,7 +103,18 @@ jobs:
           set -euo pipefail
           test ! -L site
           mkdir -p site
+          if [ -f site/assets/studio-content.json ]; then
+            cp site/assets/studio-content.json "$RUNNER_TEMP/ionic-owner-content.json"
+          fi
           rsync -a --delete "$RUNNER_TEMP/ionic-update-site/" site/
+          if [ -f "$RUNNER_TEMP/ionic-owner-content.json" ]; then
+            mkdir -p site/assets
+            cp "$RUNNER_TEMP/ionic-owner-content.json" site/assets/studio-content.json
+          fi
+          if [ -f site/assets/studio-content.json ]; then
+            test -f site/assets/render-content.mjs
+            node site/assets/render-content.mjs --site site
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A -- site
@@ -119,6 +131,9 @@ jobs:
     needs: update
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
