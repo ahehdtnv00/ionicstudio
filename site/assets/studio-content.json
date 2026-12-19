@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T15:18:32.418Z",
+  "updatedAt": "2026-12-19T07:38:42.087Z",
   "people": [
     {
       "id": "seojun",
@@ -32,6 +32,13 @@
       ],
       "careers": [],
       "awards": [
+        {
+          "year": "2026",
+          "title": "제7회 K-EDU 인공지능·로봇 창작 FEST",
+          "detail": "중·고등부 바이브코딩 · NEXUS 팀",
+          "result": "인공지능교육연구소장상",
+          "url": ""
+        },
         {
           "year": "2026",
           "title": "Robotex & MRC Korea",
@@ -97,7 +104,15 @@
       ],
       "links": [],
       "careers": [],
-      "awards": [],
+      "awards": [
+        {
+          "year": "2026",
+          "title": "제7회 K-EDU 인공지능·로봇 창작 FEST",
+          "detail": "중·고등부 바이브코딩 · NEXUS 팀",
+          "result": "인공지능교육연구소장상",
+          "url": ""
+        }
+      ],
       "qualifications": []
     }
   ]
