@@ -166,8 +166,24 @@ function profileBody(person, researchSection) {
   return body;
 }
 
+const STUDIO_SEARCH_DESCRIPTION = "아이오닉스튜디오(Ionic Studio)는 강서준이 설립한 독립 스튜디오입니다. 게임 개발, 인터랙티브 웹 프로젝트, 수학 연구와 팀 프로필을 소개합니다.";
+
+function profileSearchTitle(person) {
+  if (person.id !== 'seojun') return `${person.name} | Ionic Studio · 아이오닉스튜디오 ${person.role}`;
+  const name = person.englishName ? `${person.name} (${person.englishName})` : person.name;
+  return `${name} | Ionic Studio ${person.role.replace(/\s*·\s*/g, '·')}`;
+}
+
+function profileSearchDescription(person) {
+  if (person.id !== 'seojun') return person.bio;
+  const aliases = [...new Set([person.englishName, ...person.aliases].filter(Boolean))];
+  const name = person.name + (aliases.length ? `(${aliases.join(', ')})` : '');
+  const topics = ['게임·웹 개발', ...(person.showResearch ? ['수학 연구'] : []), ...(person.awards.length ? ['수상'] : []), ...(person.qualifications.length ? ['자격'] : [])];
+  return `${name}의 공식 프로필. 아이오닉스튜디오(Ionic Studio) ${person.role}로서 ${topics.join(', ')} 실적을 소개합니다.`;
+}
+
 function personSchema(person) {
-  return { '@type': 'Person', '@id': `${profileUrl(person.id)}#person`, name: person.name, alternateName: [...new Set([person.englishName, ...person.aliases].filter(Boolean))], url: profileUrl(person.id), jobTitle: person.role, affiliation: { '@id': `${ORIGIN}/#organization` }, worksFor: { '@id': `${ORIGIN}/#organization` }, description: person.bio, ...(person.links.length ? { sameAs: person.links.map(link => link.url) } : {}) };
+  return { '@type': 'Person', '@id': `${profileUrl(person.id)}#person`, name: person.name, alternateName: [...new Set([person.englishName, ...person.aliases].filter(Boolean))], url: profileUrl(person.id), jobTitle: person.role, affiliation: { '@id': `${ORIGIN}/#organization` }, worksFor: { '@id': `${ORIGIN}/#organization` }, description: person.bio, mainEntityOfPage: { '@id': `${profileUrl(person.id)}#profile` }, ...(person.links.length ? { sameAs: person.links.map(link => link.url) } : {}) };
 }
 
 function refreshSchema(html, people, profileId = '') {
@@ -178,11 +194,15 @@ function refreshSchema(html, people, profileId = '') {
     if (!Array.isArray(data['@graph'])) return whole;
     graphs++;
     const graph = data['@graph'].filter(node => node['@type'] !== 'Person' && !(profileId && node['@type'] === 'ProfilePage')).map(node => {
-      if (node['@type'] === 'Organization' && node['@id'] === `${ORIGIN}/#organization`) return { ...node, description: '상상이 현실이 되는 곳, IonicStudio.', founder: { '@id': `${ORIGIN}/people/seojun/#person` }, member: people.map(person => ({ '@id': `${profileUrl(person.id)}#person` })) };
+      if (node['@type'] === 'Organization' && node['@id'] === `${ORIGIN}/#organization`) return { ...node, description: STUDIO_SEARCH_DESCRIPTION, founder: { '@id': `${ORIGIN}/people/seojun/#person` }, member: people.map(person => ({ '@id': `${profileUrl(person.id)}#person` })) };
+      if (node['@type'] === 'WebSite' && node['@id'] === `${ORIGIN}/#website`) return { ...node, description: STUDIO_SEARCH_DESCRIPTION };
       return node;
     });
     graph.push(...people.map(personSchema));
-    if (profileId) graph.push({ '@type': 'ProfilePage', '@id': `${profileUrl(profileId)}#profile`, url: profileUrl(profileId), mainEntity: { '@id': `${profileUrl(profileId)}#person` }, inLanguage: 'ko-KR' });
+    if (profileId) {
+      const person = people.find(p => p.id === profileId);
+      graph.push({ '@type': 'ProfilePage', '@id': `${profileUrl(profileId)}#profile`, url: profileUrl(profileId), mainEntity: { '@id': `${profileUrl(profileId)}#person` }, inLanguage: 'ko-KR', name: profileSearchTitle(person), description: profileSearchDescription(person), isPartOf: { '@id': `${ORIGIN}/#website` } });
+    }
     return `<script${attrs}>${scriptJson({ ...data, '@graph': graph })}</script>`;
   });
   assert(graphs > 0 || !/rel=["']canonical["']/.test(html), 'A canonical public page is missing its schema graph');
@@ -308,7 +328,7 @@ export function renderSite(siteDirectory, { validateOnly = false } = {}) {
   for (const person of people) {
     const relative = `people/${person.id}/index.html`;
     let html = template.html;
-    const tokens = { '__IONIC_PROFILE_ID__': person.id, '__IONIC_PROFILE_TITLE__': escapeHtml(`${person.name} | Ionic Studio · 아이오닉스튜디오 ${person.role}`), '__IONIC_PROFILE_DESCRIPTION__': escapeHtml(person.bio), '__IONIC_PROFILE_BODY__': profileBody(person, template.researchSection) };
+    const tokens = { '__IONIC_PROFILE_ID__': person.id, '__IONIC_PROFILE_TITLE__': escapeHtml(profileSearchTitle(person)), '__IONIC_PROFILE_DESCRIPTION__': escapeHtml(profileSearchDescription(person)), '__IONIC_PROFILE_BODY__': profileBody(person, template.researchSection) };
     for (const token of Object.keys(tokens)) assert(html.includes(token), `Missing profile template token: ${token}`);
     // One pass prevents user text that resembles a template token being expanded.
     html = html.replace(/__IONIC_PROFILE_(?:ID|TITLE|DESCRIPTION|BODY)__/g, token => tokens[token]);
