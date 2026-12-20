@@ -32,6 +32,20 @@ jobs:
             test -f site/assets/render-content.mjs
             node site/assets/render-content.mjs --site site
           fi
+      - name: Publish search-friendly favicon from the official logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v magick >/dev/null 2>&1; then
+            image_tool=magick
+          else
+            image_tool=convert
+          fi
+          "$image_tool" site/assets/ionic-symbol-ink.png -resize 192x192 -strip PNG32:site/favicon.png
+          "$image_tool" site/assets/ionic-symbol-ink.png -define icon:auto-resize=96,48,32,16 site/favicon.ico
+          find site -type f -name '*.html' -exec sed -i -E 's@<link rel="icon"[^>]*ionic-symbol-ink\.png[^>]*>@<link rel="icon" href="/favicon.png" type="image/png" sizes="192x192">@g' {} +
+          grep -F 'href="/favicon.png"' site/index.html
+          test -s site/favicon.png && test -s site/favicon.ico
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
